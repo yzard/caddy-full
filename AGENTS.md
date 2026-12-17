@@ -20,6 +20,7 @@
 - Template files follow Caddyfile syntax; keep placeholder names descriptive (e.g., `caddy.0.domain`).
 
 ## Testing Guidelines
+- Trace Docker labels through `templates/Caddyfile.tmpl` to the rendered route. Compare a labeled service with one missing the relevant label and validate the result with the image’s Caddy build. Use the local build command above for verification because `./build.sh` publishes both tags.
 - `./sample/verify-two-tier.sh` runs the Docker integration suite. Set `CADDY_TEST_IMAGE` to select the image under test.
 - Validate changes by running the compose stack and confirming `/etc/caddy/default.d/default.caddy` renders as expected.
 

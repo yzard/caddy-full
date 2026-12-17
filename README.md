@@ -4,6 +4,8 @@ Caddy Full generates Caddy routes from Docker labels. It supports local services
 
 TLS passthrough forwards the original encrypted connection without decrypting it. A reads SNI, the domain name in the TLS handshake. If a local label matches, A handles the connection locally. Otherwise, A forwards the connection to B. Each machine obtains and renews certificates for its own services.
 
+To diagnose a routing error, compare the container labels with the generated route in `/etc/caddy/default.d/default.caddy`. Check custom snippets and fallback routing if no local route matches.
+
 ## Single machine
 
 Run these commands from the repository root:
