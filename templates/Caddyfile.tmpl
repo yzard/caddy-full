@@ -146,7 +146,11 @@
 
 {{ range $site, $routes := $routesBySite }}
   {{ $tls := "" }}
+  {{ $jellyfin := false }}
   {{ range $route := $routes }}
+    {{ if regexMatch "(^|,)\\s*jellyfin\\s*:" ($route.paths | default "") }}
+      {{ $jellyfin = true }}
+    {{ end }}
     {{ if $route.tls }}
       {{ if and $tls (ne $tls $route.tls) }}
         {{ fail (printf "Conflicting TLS labels for %s" $site) }}
@@ -159,6 +163,16 @@
         output stdout
     }
     encode br gzip zstd
+    {{ if $jellyfin }}
+    @jellyfinPlaylist path_regexp jellyfinPlaylist (?i)^/jellyfin/.*[.]m3u8$
+    encode @jellyfinPlaylist gzip zstd br {
+        match {
+            status 200
+            header Content-Type application/vnd.apple.mpegurl*
+            header Content-Type application/x-mpegURL*
+        }
+    }
+    {{ end }}
     {{ if and (eq (env "TLS_ALPN_ONLY") "true") (or (not $tls) (regexMatch "^[^\\s]+@[^\\s]+$" $tls)) }}
     tls {
         issuer acme {

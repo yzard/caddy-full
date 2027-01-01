@@ -262,6 +262,8 @@ labels:
   caddy.0.paths: "jellyfin:8096"
 ```
 
+Sites with a `jellyfin` path compress HLS playlists under `/jellyfin/` when the client accepts gzip, Zstandard, or Brotli. The rule matches successful `.m3u8` playlist responses and leaves media segments and other applications unchanged.
+
 An HTTPS request that completes TLS and reaches the catch-all site returns 404. An unknown domain without a matching certificate can fail before Caddy reads the request.
 
 ## Generated files and state

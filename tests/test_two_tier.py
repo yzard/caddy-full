@@ -225,9 +225,12 @@ class TwoTierTest(unittest.TestCase):
 
     def test_path_site_with_explicit_fallback(self):
         domain = "media.localhost"
+        playlist = "#EXTM3U\n" + "#EXTINF:5,\nsegment.ts\n" * 32
         config = (
             'server { listen 5055; location / { return 200 "root:$request_uri"; } } '
-            'server { listen 8096; location / { return 200 "media:$request_uri"; } }'
+            'server { listen 8096; location / { return 200 "media:$request_uri"; } '
+            'location /jellyfin/videos/ { types {} default_type application/vnd.apple.mpegurl; '
+            f'return 200 "{playlist}"; }} }}'
         )
         self.start("media-app", [
             "--entrypoint", "sh",
@@ -250,6 +253,21 @@ class TwoTierTest(unittest.TestCase):
             eventually(lambda: self.assertEqual(
                 self.request(port, domain, path, context)[:2], (200, f"{backend}:{path}")
             ))
+
+        headers = self.directory / "playlist.headers"
+        for path, encoding, compressed in (
+            ("main.m3u8?start=0", "gzip", True),
+            ("main.m3u8", "identity", False),
+            ("segment.ts", "gzip", False),
+        ):
+            result = subprocess.run([
+                "curl", "--fail", "--silent", "--show-error", "--insecure", "--compressed",
+                "--noproxy", "*", "--resolve", f"{domain}:{port}:127.0.0.1",
+                "-H", f"Accept-Encoding: {encoding}", "-D", str(headers),
+                f"https://{domain}:{port}/jellyfin/videos/{path}",
+            ], capture_output=True, text=True, timeout=10, check=True)
+            self.assertEqual("content-encoding: gzip" in headers.read_text().lower(), compressed, path)
+            self.assertEqual(result.stdout, playlist)
 
     def test_shared_hostname_routes_each_path_to_its_container(self):
         domain = "shared.caddy-full.test"
